@@ -1,0 +1,10 @@
+[project]
+name = "switch-sim"
+version = "0.1.0"
+description = "L2 switch reference model and Ethernet header parser, with a CI-gated test suite"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
