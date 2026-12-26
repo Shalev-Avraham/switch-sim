@@ -4,10 +4,10 @@
 #include <stdint.h>
 #include <stddef.h>
 
-#define ETH_ALEN          6
-#define ETH_HDR_LEN       14
-#define ETH_VLAN_HDR_LEN  18
-#define ETH_TPID_8021Q    0x8100
+#define ETH_ALEN 6
+#define ETH_HDR_LEN 14
+#define ETH_VLAN_HDR_LEN 18
+#define ETH_TPID_8021Q 0x8100
 
 typedef struct {
     uint8_t dst[6];
