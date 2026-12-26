@@ -4,7 +4,7 @@
 
 A miniature of how network switch software is verified: a **reference model** of a Layer-2 Ethernet switch in Python, a **firmware-style Ethernet header parser** in C, and **test suites gated by CI** on every pull request.
 
-> **Status: in progress.** The contracts, build and CI are in place. The implementation and behaviour tests are being written step by step. Progress is tracked in the [issues](https://github.com/Shalev-Avraham/switch-sim/issues).
+> **Status: in progress.** The C parser is implemented. Its behaviour tests and the Python switch model come next. Progress is tracked in the [issues](https://github.com/Shalev-Avraham/switch-sim/issues).
 
 ## Why this project
 
@@ -26,7 +26,7 @@ switch-sim/
 ├── sim/l2switch.py          L2 switch reference model (the spec is in the module docstring)
 ├── tests/test_l2switch.py   pytest suite for the model
 ├── c/
-│   ├── eth_parse.h          the contract: types, error codes, behaviour
+│   ├── eth_parse.h          the contract: types, error codes, functions
 │   ├── eth_parse.c          the implementation
 │   ├── test_eth_parse.c     assert-based test suite
 │   └── Makefile             -Werror, AddressSanitizer + UBSan
@@ -45,7 +45,7 @@ make -C c test CC=clang      # C suite with clang
 
 ## Design decisions
 
-- **Contracts first.** `eth_parse.h` and the docstring of `L2Switch` define the behaviour, including the edge cases (port out of range, VLAN 0 and 4095, truncated frames). The tests check that contract, not the implementation, so the implementation can change without rewriting tests.
+- **Contracts first.** `eth_parse.h` defines the types, error codes and functions of the parser, and the docstring in `sim/l2switch.py` defines the behaviour of the switch, including its edge cases. Tests are written against these contracts, not the implementation, so the implementation can change without rewriting tests.
 - **Injected time.** `receive(..., now)` takes the time as an argument. An aging test passes `now=300` instead of sleeping for 300 seconds, so the suite is fast and never flaky.
 - **The FDB key is `(vlan, mac)`.** The same MAC address in two VLANs belongs to two separate broadcast domains, so it gets two entries.
 - **Warnings are errors.** `-Werror -Wconversion` together with ASan and UBSan turn silent bugs (out-of-bounds reads, signed overflow, implicit narrowing) into red builds.
