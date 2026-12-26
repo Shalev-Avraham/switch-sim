@@ -2,7 +2,7 @@
 #include "eth_parse.h"
 
 #define VLAN_ID_MASK 0x0FFF
-#define VLAN_ID_MAX  4094
+#define VLAN_ID_MAX 4094
 
 static uint16_t read_be16(const uint8_t *p)
 {
@@ -23,9 +23,9 @@ int eth_parse(const uint8_t *buf, size_t len, eth_hdr_t *out)
     memcpy(h.dst, &buf[0], 6);
     memcpy(h.src, &buf[6], 6);
 
-    h.ethertype  = read_be16(&buf[12]);
-    h.has_vlan   = 0;
-    h.vlan_id    = 0;
+    h.ethertype = read_be16(&buf[12]);
+    h.has_vlan = 0;
+    h.vlan_id = 0;
     h.header_len = ETH_HDR_LEN;
 
     if (h.ethertype == ETH_TPID_8021Q) {
@@ -36,8 +36,8 @@ int eth_parse(const uint8_t *buf, size_t len, eth_hdr_t *out)
         if (h.vlan_id == 0 || h.vlan_id > VLAN_ID_MAX) {
             return ETH_ERR_BAD_VLAN;
         }
-        h.has_vlan   = 1;
-        h.ethertype  = read_be16(&buf[16]);
+        h.has_vlan = 1;
+        h.ethertype = read_be16(&buf[16]);
         h.header_len = ETH_VLAN_HDR_LEN;
     }
 
