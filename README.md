@@ -53,8 +53,8 @@ make -C c test CC=clang      # C suite with clang
 
 ## Roadmap
 
-- [ ] Step 1: Ethernet parser and its test suite (C)
+- [x] Step 1: Ethernet parser and its test suite (C)
 - [ ] Step 2: L2 switch reference model and its test suite (Python)
-- [ ] Step 3: branch protection, plus a deliberately broken PR that shows CI catching the bug
+- [x] Step 3: branch protection, plus a deliberately broken PR that shows CI catching the bug
 - [ ] A scoreboard: feed the same frames to the model and to a second implementation (a DUT) and compare the outputs
 - [ ] A backend abstraction, so the same suite can run against another implementation unchanged
