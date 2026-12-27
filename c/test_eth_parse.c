@@ -43,6 +43,27 @@ static void test_header_length_constants(void)
  *   - PCP/DEI bits set in TCI do not leak into vlan_id
  *   - broadcast / multicast / unicast MAC classification
  */
+
+static int parse_with_tci(uint16_t tci, eth_hdr_t *out)
+{
+    uint8_t frame[ETH_VLAN_HDR_LEN] = {
+        /* Destination MAC (6 bytes) */
+        0x00, 0x11, 0x22, 0x33, 0x44, 0x55,
+        /* Source MAC (6 bytes) */
+        0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb,
+        /* TPID: */
+        0x81, 0x00,
+        /* TCI: Big-Endian (Network Byte Order) */
+        (uint8_t)((tci >> 8) & 0xFFU),
+        (uint8_t)(tci & 0xFFU),
+        /* Inner EtherType: IPv4 */
+        0x08, 0x00
+    };
+
+    memset(out, 0, sizeof(*out));
+    return eth_parse(frame, sizeof(frame), out);
+}
+
 static void test_priority_does_not_leak_into_vlan_id(void){
     const uint8_t frame[ETH_VLAN_HDR_LEN] = {
         0x00, 0x11, 0x22, 0x33, 0x44, 0x55, // dst
@@ -60,12 +81,35 @@ static void test_priority_does_not_leak_into_vlan_id(void){
     assert(out.header_len == ETH_VLAN_HDR_LEN);
 }
 
+static void test_reserved_vlan_ids_are_rejected(void)
+{
+    eth_hdr_t out;
+    assert(parse_with_tci(0, &out) == ETH_ERR_BAD_VLAN);
+    assert(parse_with_tci(4095, &out) == ETH_ERR_BAD_VLAN);
+}
+
+static void test_boundary_vlan_ids_are_accepted(void)
+{
+    eth_hdr_t out;
+    assert(parse_with_tci(1, &out) == ETH_OK);
+    assert(out.has_vlan == 1);
+    assert(out.vlan_id == 1);
+    assert(parse_with_tci(4094, &out) == ETH_OK);
+    assert(out.has_vlan == 1);
+    assert(out.vlan_id == 4094);
+}
+
+
+
 int main(void)
 {
     printf("eth_parse tests\n");
     RUN(test_error_codes_are_distinct_and_negative);
     RUN(test_header_length_constants);
     RUN(test_priority_does_not_leak_into_vlan_id);
+    RUN(test_reserved_vlan_ids_are_rejected);
+    RUN(test_boundary_vlan_ids_are_accepted);
+
     printf("%d tests passed\n", tests_run);
     return 0;
 }
