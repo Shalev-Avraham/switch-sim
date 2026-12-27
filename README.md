@@ -4,7 +4,7 @@
 
 A miniature of how network switch software is verified: a **reference model** of a Layer-2 Ethernet switch in Python, a **firmware-style Ethernet header parser** in C, and **test suites gated by CI** on every pull request.
 
-> **Status: in progress.** The C parser is implemented. Its behaviour tests and the Python switch model come next. Progress is tracked in the [issues](https://github.com/Shalev-Avraham/switch-sim/issues).
+> **Status: in progress.** The C parser and its behaviour tests are done. The Python switch model comes next.
 
 ## Why this project
 
