@@ -43,12 +43,29 @@ static void test_header_length_constants(void)
  *   - PCP/DEI bits set in TCI do not leak into vlan_id
  *   - broadcast / multicast / unicast MAC classification
  */
+static void test_priority_does_not_leak_into_vlan_id(void){
+    const uint8_t frame[ETH_VLAN_HDR_LEN] = {
+        0x00, 0x11, 0x22, 0x33, 0x44, 0x55, // dst
+        0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, // src
+        0x81, 0x00,                         // ethertype VLAN
+        0xf0, 0x2a,             // TCI: PCP=7 DEI=1 VID=42
+        0x08, 0x00                          // ethertype IPv4
+    };
+    eth_hdr_t out;
+    memset(&out, 0, sizeof(out));
+    assert(eth_parse(frame, sizeof(frame), &out) == ETH_OK);
+    assert(out.has_vlan == 1);
+    assert(out.vlan_id == 42); // PCP/DEI bits should not affect vlan_id
+    assert(out.ethertype == 0x0800);
+    assert(out.header_len == ETH_VLAN_HDR_LEN);
+}
 
 int main(void)
 {
     printf("eth_parse tests\n");
     RUN(test_error_codes_are_distinct_and_negative);
     RUN(test_header_length_constants);
+    RUN(test_priority_does_not_leak_into_vlan_id);
     printf("%d tests passed\n", tests_run);
     return 0;
 }
