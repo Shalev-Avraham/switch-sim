@@ -2,11 +2,11 @@
 #include "eth_parse.h"
 
 #define VLAN_ID_MASK 0x0FFF
-#define VLAN_ID_MAX 4094
+#define VLAN_ID_MAX  4094
 
 static uint16_t read_be16(const uint8_t *p)
 {
-    return (uint16_t)((p[0] << 8) | p[1]);
+    return (uint16_t)(((unsigned int)p[0] << 8) | (unsigned int)p[1]);
 }
 
 int eth_parse(const uint8_t *buf, size_t len, eth_hdr_t *out)
@@ -20,10 +20,11 @@ int eth_parse(const uint8_t *buf, size_t len, eth_hdr_t *out)
         return ETH_ERR_SHORT;
     }
 
-    memcpy(h.dst, &buf[0], 6);
-    memcpy(h.src, &buf[6], 6);
+    memset(&h, 0, sizeof(h));
+    memcpy(h.dst, &buf[0], ETH_ALEN);
+    memcpy(h.src, &buf[ETH_ALEN], ETH_ALEN);
 
-    h.ethertype = read_be16(&buf[12]);
+    h.ethertype = read_be16(&buf[2 * ETH_ALEN]);
     h.has_vlan = 0;
     h.vlan_id = 0;
     h.header_len = ETH_HDR_LEN;
@@ -32,12 +33,12 @@ int eth_parse(const uint8_t *buf, size_t len, eth_hdr_t *out)
         if (len < ETH_VLAN_HDR_LEN) {
             return ETH_ERR_SHORT;
         }
-        h.vlan_id = read_be16(&buf[14]) & VLAN_ID_MASK;
+        h.vlan_id = (uint16_t)(read_be16(&buf[ETH_HDR_LEN]) & VLAN_ID_MASK);
         if (h.vlan_id == 0 || h.vlan_id > VLAN_ID_MAX) {
             return ETH_ERR_BAD_VLAN;
         }
         h.has_vlan = 1;
-        h.ethertype = read_be16(&buf[16]);
+        h.ethertype = read_be16(&buf[ETH_HDR_LEN + 2]);
         h.header_len = ETH_VLAN_HDR_LEN;
     }
 
@@ -47,7 +48,10 @@ int eth_parse(const uint8_t *buf, size_t len, eth_hdr_t *out)
 
 int eth_is_broadcast(const uint8_t mac[ETH_ALEN])
 {
-    for (int i = 0; i < 6; i++) {
+    if (mac == NULL) {
+        return 0;
+    }
+    for (int i = 0; i < ETH_ALEN; i++) {
         if (mac[i] != 0xFF) {
             return 0;
         }
@@ -57,5 +61,8 @@ int eth_is_broadcast(const uint8_t mac[ETH_ALEN])
 
 int eth_is_multicast(const uint8_t mac[ETH_ALEN])
 {
+    if (mac == NULL) {
+        return 0;
+    }
     return mac[0] & 1;
 }
