@@ -50,6 +50,7 @@ make -C c test CC=clang      # C suite with clang
 - **The FDB key is `(vlan, mac)`.** The same MAC address in two VLANs belongs to two separate broadcast domains, so it gets two entries.
 - **Warnings are errors.** `-Werror -Wconversion` together with ASan and UBSan turn silent bugs (out-of-bounds reads, signed overflow, implicit narrowing) into red builds.
 - **Byte-wise big-endian reads.** `(buf[12] << 8) | buf[13]` is correct on any host and never makes an unaligned load.
+- **The CI gate is tested too.** One pull request removes the VLAN ID mask on purpose, to confirm that the suite fails in CI before the fix goes in.
 
 ## Roadmap
 
