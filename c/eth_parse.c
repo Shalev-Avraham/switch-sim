@@ -33,7 +33,7 @@ int eth_parse(const uint8_t *buf, size_t len, eth_hdr_t *out)
         if (len < ETH_VLAN_HDR_LEN) {
             return ETH_ERR_SHORT;
         }
-        h.vlan_id = (uint16_t)(read_be16(&buf[ETH_HDR_LEN]) & VLAN_ID_MASK);
+        h.vlan_id = (uint16_t)(read_be16(&buf[ETH_HDR_LEN]));
         if (h.vlan_id == 0 || h.vlan_id > VLAN_ID_MAX) {
             return ETH_ERR_BAD_VLAN;
         }
