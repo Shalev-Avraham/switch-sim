@@ -46,18 +46,38 @@ class L2Switch:
         self.num_ports = num_ports
         self.fdb_capacity = fdb_capacity
         self.aging_time = aging_time
-        # TODO (Step 2): port state, FDB, counters
+
+        self._up: list[bool] = [True] * num_ports
+        self._fdb: dict[tuple[int, str], tuple[int, int]] = {}
+        self._counters: list[dict[str, int]] = [
+            {"rx": 0, "tx": 0, "drop": 0} for _ in range(num_ports)
+        ]
+
+    def _check_port(self, port: int) -> None:
+        """Raise ValueError if ``port`` is outside [0, num_ports)."""
+        if not 0 <= port < self.num_ports:
+            raise ValueError(f"port {port} is out of range [0, {self.num_ports})")
 
     def receive(self, in_port: int, frame: Frame, now: int) -> list[int]:
         """Process one frame arriving on ``in_port`` at time ``now``.
 
         Returns the sorted list of egress ports ([] if dropped or filtered).
         """
-        raise NotImplementedError
+        self._check_port(in_port)
+        if not self._up[in_port]:
+            self._counters[in_port]["drop"] += 1
+            return []
+
+        self._counters[in_port]["rx"] += 1
+        egress = [p for p in range(self.num_ports) if p != in_port and self._up[p]]
+        for p in egress:
+            self._counters[p]["tx"] += 1
+        return egress
 
     def set_port_up(self, port: int, up: bool) -> None:
         """Bring a port up or down. All ports start up."""
-        raise NotImplementedError
+        self._check_port(port)
+        self._up[port] = bool(up)
 
     def fdb_lookup(self, mac: str, vlan: int = 1, now: int | None = None) -> int | None:
         """Return the port learned for (vlan, mac), or None.
@@ -68,4 +88,5 @@ class L2Switch:
 
     def counters(self, port: int) -> dict[str, int]:
         """Return {"rx": ..., "tx": ..., "drop": ...} for ``port``."""
-        raise NotImplementedError
+        self._check_port(port)
+        return self._counters[port].copy()
