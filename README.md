@@ -4,7 +4,7 @@
 
 A miniature of how network switch software is verified: a **reference model** of a Layer-2 Ethernet switch in Python, a **firmware-style Ethernet header parser** in C, and **test suites gated by CI** on every pull request.
 
-> **Status:** the C parser, the Python switch model and their test suites are done. ideas for later: scoreboard and a backend abstraction.
+> **Status:** the C parser, the Python switch model and their test suites are done. Ideas for later: scoreboard and a backend abstraction.
 
 ## Why this project
 

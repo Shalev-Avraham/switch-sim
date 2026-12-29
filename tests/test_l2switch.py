@@ -146,3 +146,38 @@ def test_full_fdb_stops_learning_but_continues_forwarding():
     assert sw.fdb_lookup(C, now=2) is None
     assert sw.fdb_lookup(A, now=2) == 0
     assert sw.fdb_lookup(B, now=2) == 1
+
+def test_new_frame_refreshes_age():
+    sw = L2Switch(num_ports=4, aging_time=300)
+    sw.receive(0, Frame(src=A, dst=B), now=0)
+    sw.receive(0, Frame(src=A, dst=B), now=200)
+    assert sw.fdb_lookup(A, now=400) == 0
+
+
+def test_forwarding_is_per_vlan():
+    sw = L2Switch(num_ports=4)
+    sw.receive(0, Frame(src=A, dst=B, vlan=10), now=0)
+    assert sw.receive(2, Frame(src=B, dst=A, vlan=10), now=1) == [0]
+    assert sw.receive(2, Frame(src=B, dst=A, vlan=20), now=1) == [0, 1, 3]
+
+def test_known_destination_on_down_port():
+    sw = L2Switch(num_ports=4)
+    sw.receive(0, Frame(src=A, dst=B), now=0)
+    sw.set_port_up(0, False)
+    assert sw.receive(2, Frame(src=B, dst=A), now=1) == []
+    assert sw.counters(0)["tx"] == 0
+
+
+def test_expired_entry_makes_room():
+    sw = L2Switch(num_ports=4, fdb_capacity=1, aging_time=300)
+    sw.receive(0, Frame(src=A, dst=B), now=0)
+    sw.receive(1, Frame(src=B, dst=A), now=300)
+    assert sw.fdb_lookup(B, now=300) == 1
+    assert sw.fdb_lookup(A, now=300) is None
+
+
+def test_station_can_move_when_fdb_is_full():
+    sw = L2Switch(num_ports=4, fdb_capacity=1)
+    sw.receive(0, Frame(src=A, dst=B), now=0)
+    sw.receive(3, Frame(src=A, dst=B), now=1)
+    assert sw.fdb_lookup(A) == 3
