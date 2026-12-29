@@ -58,6 +58,21 @@ class L2Switch:
         if not 0 <= port < self.num_ports:
             raise ValueError(f"port {port} is out of range [0, {self.num_ports})")
 
+    def _is_multicast(self, mac: str) -> bool:
+        """Return True if the I/G bit (LSB of the first octet) is set."""
+        return bool(int(mac[:2], 16) & 1)
+
+    def _learn(self, in_port: int, frame: Frame, now: int) -> None:
+        """Record (vlan, src MAC) -> (in_port, now) unless multicast or FDB is full."""
+        if self._is_multicast(frame.src):
+            return
+        key = (frame.vlan, frame.src)
+        if key not in self._fdb and len(self._fdb) >= self.fdb_capacity:
+            self._purge_expired(now)
+            if len(self._fdb) >= self.fdb_capacity:
+                return
+        self._fdb[key] = (in_port, now)
+
     def receive(self, in_port: int, frame: Frame, now: int) -> list[int]:
         """Process one frame arriving on ``in_port`` at time ``now``.
 
@@ -69,7 +84,20 @@ class L2Switch:
             return []
 
         self._counters[in_port]["rx"] += 1
-        egress = [p for p in range(self.num_ports) if p != in_port and self._up[p]]
+        self._learn(in_port, frame, now)
+
+        if frame.dst == BROADCAST:
+            dst_port = None
+        else:
+            dst_port = self.fdb_lookup(frame.dst, vlan=frame.vlan, now=now)
+
+        if dst_port is None:
+            egress = [p for p in range(self.num_ports) if p != in_port and self._up[p]]
+        elif dst_port == in_port or not self._up[dst_port]:
+            egress = []
+        else:
+            egress = [dst_port]
+
         for p in egress:
             self._counters[p]["tx"] += 1
         return egress
@@ -84,9 +112,25 @@ class L2Switch:
 
         When ``now`` is given, an aged-out entry counts as missing.
         """
-        raise NotImplementedError
-
+        entry = self._fdb.get((vlan, mac))
+        if entry is None:
+            return None
+        port, last_seen = entry
+        if now is not None and now - last_seen >= self.aging_time:
+            return None
+        return port
+    
     def counters(self, port: int) -> dict[str, int]:
         """Return {"rx": ..., "tx": ..., "drop": ...} for ``port``."""
         self._check_port(port)
         return self._counters[port].copy()
+
+    def _purge_expired(self, now: int) -> None:
+        """Remove entries that have reached or passed aging_time at ``now``."""
+        expired = [
+            key
+            for key, (_port, last_seen) in self._fdb.items()
+            if now - last_seen >= self.aging_time
+        ]
+        for key in expired:
+            del self._fdb[key]
